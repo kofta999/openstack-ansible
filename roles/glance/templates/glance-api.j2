@@ -1,0 +1,26 @@
+[database]
+connection = mysql+pymysql://glance:{{ glance_db_password }}@{{ ansible_hostname }}/glance
+
+[keystone_authtoken]
+www_authenticate_uri = http://{{ ansible_hostname }}:5000
+auth_url = http://{{ ansible_hostname }}:5000
+memcached_servers = {{ ansible_hostname }}:11211
+auth_type = password
+project_domain_name = Default
+user_domain_name = Default
+project_name = service
+username = glance
+password = {{ glance_password }}
+service_token_roles_required = True
+
+[paste_deploy]
+flavor = keystone
+
+[DEFAULT]
+enabled_backends=fs:file
+
+[glance_store]
+default_backend = fs
+
+[fs]
+filesystem_store_datadir = /var/lib/glance/images/

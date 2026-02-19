@@ -1,0 +1,54 @@
+- name: Glance configuration
+  environment: "{{ os_creds }}"
+  block:
+    - name: Create glance user
+      openstack.cloud.identity_user:
+        name: glance
+        domain: default
+        password: "{{ glance_password }}"
+
+    - name: Create glance role
+      openstack.cloud.role_assignment:
+        role: admin
+        project: service
+        user: glance
+
+    - name: Generate service catalog
+      openstack.cloud.catalog_service:
+        name: glance
+        description: OpenStack Image
+        type: image
+
+    - name: Add public glance endpoint
+      openstack.cloud.endpoint:
+        region_name: RegionOne
+        service: glance
+        endpoint_interface: public
+        url: "http://{{ ansible_hostname }}:9292"
+
+    - name: Add internal glance endpoint
+      openstack.cloud.endpoint:
+        region_name: RegionOne
+        service: glance
+        endpoint_interface: internal
+        url: "http://{{ ansible_hostname }}:9292"
+
+    - name: Add admin glance endpoint
+      openstack.cloud.endpoint:
+        region_name: RegionOne
+        service: glance
+        endpoint_interface: admin
+        url: "http://{{ ansible_hostname }}:9292"
+
+- name: Install glance
+  ansible.builtin.dnf:
+    name: openstack-glance
+
+- name: Populate glance DB
+  ansible.builtin.command: 'su -s /bin/sh -c "glance-manage db_sync" glance'
+
+- name: Ensure glance service is running
+  ansible.builtin.systemd:
+    name: openstack-glance-api
+    state: started
+    enabled: true

@@ -8,8 +8,14 @@
 #   roles:
 #     - controller-setup
 
-- name: Install Keystone component
+# - name: Install Keystone component
+#   hosts: control_nodes
+#   become: true
+#   roles:
+#     - keystone
+
+- name: Install Glance component
   hosts: control_nodes
   become: true
   roles:
-    - keystone
+    - glance
