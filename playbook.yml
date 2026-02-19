@@ -1,0 +1,15 @@
+# - name: "Run common tasks"
+#   hosts: all
+#   roles:
+#     - role: common
+
+# - name: "Run controller setup tasks"
+#   hosts: control_nodes
+#   roles:
+#     - controller-setup
+
+- name: Install Keystone component
+  hosts: control_nodes
+  become: true
+  roles:
+    - keystone

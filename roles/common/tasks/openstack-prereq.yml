@@ -1,0 +1,36 @@
+- name: Enable CRB repo
+  community.general.dnf_config_manager:
+    name: crb
+    state: enabled
+
+- name: Install OpenStack Dalmatian package
+  ansible.builtin.dnf:
+    name: centos-release-openstack-dalmatian
+    state: present
+
+# - name: Update the system
+#   ansible.builtin.dnf:
+#     name: "*"
+#     state: latest
+#     update_cache: true
+#   register: dnf_update_result
+
+# - name: Remove old packages
+#   ansible.builtin.dnf:
+#     autoremove: true
+
+# - name: Reboot if required
+#   ansible.builtin.reboot:
+#     reboot_timeout: 600
+#   when: dnf_update_result.status.changed
+
+- name: Install OpenStack SELinux
+  ansible.builtin.dnf:
+    name: openstack-selinux
+    state: present
+
+- name: Install OpenStack client on controller nodes
+  ansible.builtin.dnf:
+    name: python3-openstackclient
+    state: present
+  when: "'control_nodes' in group_names"

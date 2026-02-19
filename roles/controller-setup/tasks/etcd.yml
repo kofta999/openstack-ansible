@@ -1,0 +1,16 @@
+- name: Install etcd
+  ansible.builtin.dnf:
+    name: etcd
+    state: present
+
+- name: Copy etcd config
+  become: true
+  ansible.builtin.template:
+    src: etcd.j2
+    dest: /etc/etcd/etcd.conf
+
+- name: Ensure etcd service is running
+  ansible.builtin.systemd:
+    name: etcd
+    state: started
+    enabled: true

@@ -1,0 +1,4 @@
+- name: "Ensure SELinux is set to disabled"
+  ansible.posix.selinux:
+    state: disabled
+    policy: targeted
