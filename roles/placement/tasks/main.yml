@@ -1,0 +1,69 @@
+- name: Placement configuration
+  environment: "{{ os_creds }}"
+  block:
+    - name: Create placement user
+      openstack.cloud.identity_user:
+        name: placement
+        domain: default
+        password: "{{ placement_password }}"
+
+    - name: Create placement role
+      openstack.cloud.role_assignment:
+        role: admin
+        project: service
+        user: placement
+
+    - name: Generate service catalog
+      openstack.cloud.catalog_service:
+        name: glance
+        description: Placement API
+        type: placement
+
+    - name: Add public placement endpoint
+      openstack.cloud.endpoint:
+        region_name: RegionOne
+        service: placement
+        endpoint_interface: public
+        url: "http://{{ ansible_hostname }}:8778"
+
+    - name: Add internal placement endpoint
+      openstack.cloud.endpoint:
+        region_name: RegionOne
+        service: placement
+        endpoint_interface: internal
+        url: "http://{{ ansible_hostname }}:8778"
+
+    - name: Add admin placement endpoint
+      openstack.cloud.endpoint:
+        region_name: RegionOne
+        service: placement
+        endpoint_interface: admin
+        url: "http://{{ ansible_hostname }}:8778"
+
+- name: Install placement
+  ansible.builtin.dnf:
+    name: openstack-placement-api
+
+- name: Copy placement configuration
+  ansible.builtin.template:
+    src: placement.j2
+    dest: /etc/placement/placement.conf
+
+- name: Populate plcement DB
+  ansible.builtin.command: 'su -s /bin/sh -c "placement-manage db sync" placement'
+
+- name: Configure Apache to manage placement
+  ansible.builtin.blockinfile:
+    path: /etc/httpd/conf.d/00-placement-api.conf
+    insertafter: "ErrorLog /var/log/placement/placement-api.log"
+    block: |
+      <Directory /usr/bin>
+      <IfVersion >= 2.4>
+      Require all granted
+      </IfVersion>
+      <IfVersion < 2.4>
+      Order allow,deny
+      Allow from all
+      </IfVersion>
+      </Directory>
+  notify: Restart httpd

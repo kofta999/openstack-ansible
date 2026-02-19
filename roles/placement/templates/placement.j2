@@ -1,0 +1,17 @@
+[placement_database]
+connection = mysql+pymysql://placement:{{ placement_db_password }}@{{ ansible_hostname }}/placement
+
+[api]
+auth_strategy = keystone
+
+[keystone_authtoken]
+auth_url = http://{{ ansible_hostname }}:5000/v3
+www_authenticate_uri = http://{{ ansible_hostname }}:5000/v3
+memcached_servers = {{ ansible_hostname }}:11211
+auth_type = password
+project_domain_name = Default
+user_domain_name = Default
+project_name = service
+username = placement
+password = {{ placement_password }}
+service_token_roles_required = True
