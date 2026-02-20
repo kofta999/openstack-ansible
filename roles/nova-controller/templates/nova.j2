@@ -1,0 +1,45 @@
+[DEFAULT]
+enabled_apis = osapi_compute,metadata
+transport_url = rabbit://openstack:{{ rabbitmq_password }}@{{ ansible_hostname }}:5672/
+my_ip = {{ ansible_default_ipv4.address }}
+log_dir=/var/log/nova
+state_path=/var/lib/nova
+
+[api_database]
+connection = mysql+pymysql://nova:{{ nova_db_password }}@{{ ansible_hostname }}/nova_api
+
+[database]
+connection = mysql+pymysql://nova:{{ nova_db_password }}@{{ ansible_hostname }}/nova
+
+[keystone_authtoken]
+www_authenticate_uri = http://{{ ansible_hostname }}:5000/
+auth_url = http://{{ ansible_hostname }}:5000/
+memcached_servers = {{ ansible_hostname }}:11211
+auth_type = password
+project_domain_name = Default
+user_domain_name = Default
+project_name = service
+username = nova
+password = {{ nova_password }}
+service_token_roles_required = True
+
+[vnc]
+enabled = true
+server_listen = $my_ip
+server_proxyclient_address = $my_ip
+
+[oslo_concurrency]
+lock_path = /var/lib/nova/tmp
+
+[placement]
+region_name = RegionOne
+project_domain_name = Default
+project_name = service
+auth_type = password
+user_domain_name = Default
+auth_url = http://{{ ansible_hostname }}:5000/v3
+username = placement
+password = {{ placement_password }}
+
+[scheduler]
+discover_hosts_in_cells_interval = 300
