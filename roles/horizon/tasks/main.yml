@@ -1,0 +1,22 @@
+- name: Install dashboard
+  ansible.builtin.dnf:
+    name: openstack-dashboard
+    state: present
+
+- name: Deploy Horizon local_settings template
+  ansible.builtin.template:
+    src: local_settings.j2
+    dest: /etc/openstack-dashboard/local_settings
+    owner: root
+    group: apache
+    mode: "0644"
+  notify: Restart Dashboard Services
+
+- name: Deploy Horizon httpd configuration
+  ansible.builtin.template:
+    src: openstack-dashboard.conf.j2
+    dest: /etc/httpd/conf.d/openstack-dashboard.conf
+    owner: root
+    group: apache
+    mode: "0644"
+  notify: Restart Dashboard Services

@@ -5,14 +5,15 @@
       - python3-memcached
     state: present
 
-- name: Add memcached config
-  ansible.builtin.lineinfile:
-    path: /etc/sysconfig/memcached
-    line: 'OPTIONS="-l,{{ ansible_hostname }}"'
-    regexp: "^OPTIONS"
-
 - name: Enable and run memcached service
   ansible.builtin.systemd:
     name: memcached
     state: started
     enabled: true
+
+- name: Add memcached config
+  ansible.builtin.lineinfile:
+    path: /etc/sysconfig/memcached
+    line: 'OPTIONS="-l 127.0.0.1,::1,{{ ansible_hostname }}"'
+    regexp: "^OPTIONS"
+  notify: Restart memcached

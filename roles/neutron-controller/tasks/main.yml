@@ -17,28 +17,28 @@
       openstack.cloud.catalog_service:
         name: neutron
         description: Neutron service
-        type: image
+        type: network
 
     - name: Add public neutron endpoint
       openstack.cloud.endpoint:
         region: RegionOne
         service: neutron
         endpoint_interface: public
-        url: "http://{{ ansible_hostname }}:9292"
+        url: "http://{{ ansible_hostname }}:9696"
 
     - name: Add internal neutron endpoint
       openstack.cloud.endpoint:
         region: RegionOne
         service: neutron
         endpoint_interface: internal
-        url: "http://{{ ansible_hostname }}:9292"
+        url: "http://{{ ansible_hostname }}:9696"
 
     - name: Add admin neutron endpoint
       openstack.cloud.endpoint:
         region: RegionOne
         service: neutron
         endpoint_interface: admin
-        url: "http://{{ ansible_hostname }}:9292"
+        url: "http://{{ ansible_hostname }}:9696"
 
 - name: Install neutron
   ansible.builtin.dnf:
@@ -100,7 +100,7 @@
     dest: "/etc/neutron/{{ item.dest }}"
     owner: root
     group: neutron
-    mode: "0640"
+    mode: "0644"
   loop:
     - {
         src: "openvswitch_agent.ini",

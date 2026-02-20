@@ -33,9 +33,9 @@
 - name: Bootstrap keystone
   ansible.builtin.command: |
     keystone-manage bootstrap --bootstrap-password {{ keystone_admin_password }} \
-    --bootstrap-admin-url http://controller:5000/v3/ \
-    --bootstrap-internal-url http://controller:5000/v3/ \
-    --bootstrap-public-url http://controller:5000/v3/ \
+    --bootstrap-admin-url http://controller:5000/v3 \
+    --bootstrap-internal-url http://controller:5000/v3 \
+    --bootstrap-public-url http://controller:5000/v3 \
     --bootstrap-region-id RegionOne
 
 - name: Configure httpd ServerName
@@ -50,6 +50,11 @@
     src: /usr/share/keystone/wsgi-keystone.conf
     dest: /etc/httpd/conf.d/wsgi-keystone.conf
     state: link
+    
+- name: Copy adminrc
+  ansible.builtin.template:
+    src: admin-openrc.j2
+    dest: /root/admin_openrc
 
 - name: Ensure httpd is running
   ansible.builtin.systemd:

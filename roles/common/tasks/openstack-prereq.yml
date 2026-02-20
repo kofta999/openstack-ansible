@@ -28,21 +28,21 @@
         disable_gpg_check: true
   when: ansible_distribution == "RedHat"
 
-- name: Update the system
-  ansible.builtin.dnf:
-    name: "*"
-    state: latest
-    update_cache: true
-  register: dnf_update_result
+# - name: Update the system
+#   ansible.builtin.dnf:
+#     name: "*"
+#     state: latest
+#     update_cache: true
+#   register: dnf_update_result
 
-- name: Remove old packages
-  ansible.builtin.dnf:
-    autoremove: true
+# - name: Remove old packages
+#   ansible.builtin.dnf:
+#     autoremove: true
 
-- name: Reboot if required
-  ansible.builtin.reboot:
-    reboot_timeout: 600
-  when: dnf_update_result.changed
+# - name: Reboot if required
+#   ansible.builtin.reboot:
+#     reboot_timeout: 600
+#   when: dnf_update_result.changed
 
 - name: Install OpenStack SELinux
   ansible.builtin.dnf:

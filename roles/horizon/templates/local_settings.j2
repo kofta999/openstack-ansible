@@ -1,0 +1,49 @@
+# /etc/openstack-dashboard/local_settings
+# Managed by Ansible - Changes will be overwritten
+
+import os
+from django.utils.translation import gettext_lazy as _
+from openstack_dashboard.settings import HORIZON_CONFIG
+
+DEBUG = False
+
+# Using the Private IP for internal communication
+OPENSTACK_HOST = "{{ ansible_hostname }}"
+OPENSTACK_KEYSTONE_URL = "http://%s:5000/v3" % OPENSTACK_HOST
+
+# Security Settings
+# 'controller' is included for internal proxying; '*' allows access from your browser
+ALLOWED_HOSTS = ['*', '{{ ansible_hostname }}', 'controller']
+
+# Keystone / Identity Settings
+OPENSTACK_KEYSTONE_MULTIDOMAIN_SUPPORT = True
+OPENSTACK_KEYSTONE_DEFAULT_DOMAIN = "Default"
+OPENSTACK_KEYSTONE_DEFAULT_ROLE = "user"
+
+OPENSTACK_API_VERSIONS = {
+    "identity": 3,
+    "image": 2,
+    "volume": 3,
+}
+
+# Session and Caching
+# Horizon is stateless; Memcached is required for production/RHEL 9
+SESSION_ENGINE = 'django.contrib.sessions.backends.cache'
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.memcached.PyMemcacheCache',
+        'LOCATION': '%s:11211' % OPENSTACK_HOST,
+    }
+}
+
+# Web Root and URL paths
+# Note: On RHEL, Horizon usually runs under /dashboard/
+WEBROOT = '/dashboard/'
+LOGIN_URL = '/dashboard/auth/login/'
+LOGOUT_URL = '/dashboard/auth/logout/'
+
+# Mandatory RHEL/Django setting
+SECRET_KEY = "{{ horizon_secret_key | default('something-very-secret-and-random') }}"
+
+# Timezone (Adjust to your preference, e.g., 'Africa/Cairo')
+TIME_ZONE = "UTC"
