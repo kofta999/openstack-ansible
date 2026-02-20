@@ -57,6 +57,11 @@
     owner: root
     group: root
 
+- name: Get list of existing Nova cells
+  ansible.builtin.command: 'su -s /bin/sh -c "nova-manage cell_v2 list_cells" nova'
+  register: cell_list
+  changed_when: false
+
 - name: Populate nova API DB
   ansible.builtin.command: 'su -s /bin/sh -c "nova-manage api_db sync" nova'
 
@@ -65,6 +70,7 @@
 
 - name: Populate nova cell1 DB
   ansible.builtin.command: 'su -s /bin/sh -c "nova-manage cell_v2 create_cell --name=cell1 --verbose" nova'
+  when: "'cell1' not in cell_list.stdout"
 
 - name: Populate nova and nova_cells db
   ansible.builtin.command: 'su -s /bin/sh -c "nova-manage db sync" nova'

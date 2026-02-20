@@ -1,0 +1,8 @@
+- name: Restart Neutron Agents
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: restarted
+  loop:
+    - neutron-openvswitch-agent
+    - neutron-l3-agent
+    - neutron-dhcp-agent

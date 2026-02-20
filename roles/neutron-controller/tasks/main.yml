@@ -1,0 +1,136 @@
+- name: Neutron configuration
+  environment: "{{ os_creds }}"
+  block:
+    - name: Create neutron user
+      openstack.cloud.identity_user:
+        name: neutron
+        domain: default
+        password: "{{ neutron_password }}"
+
+    - name: Create neutron role
+      openstack.cloud.role_assignment:
+        role: admin
+        project: service
+        user: neutron
+
+    - name: Generate service catalog
+      openstack.cloud.catalog_service:
+        name: neutron
+        description: Neutron service
+        type: image
+
+    - name: Add public neutron endpoint
+      openstack.cloud.endpoint:
+        region: RegionOne
+        service: neutron
+        endpoint_interface: public
+        url: "http://{{ ansible_hostname }}:9292"
+
+    - name: Add internal neutron endpoint
+      openstack.cloud.endpoint:
+        region: RegionOne
+        service: neutron
+        endpoint_interface: internal
+        url: "http://{{ ansible_hostname }}:9292"
+
+    - name: Add admin neutron endpoint
+      openstack.cloud.endpoint:
+        region: RegionOne
+        service: neutron
+        endpoint_interface: admin
+        url: "http://{{ ansible_hostname }}:9292"
+
+- name: Install neutron
+  ansible.builtin.dnf:
+    name:
+      - openstack-neutron
+      - openstack-neutron-ml2
+      - openstack-neutron-openvswitch
+      - ebtables
+
+- name: Add neutron configuration
+  ansible.builtin.template:
+    src: neutron.conf.j2
+    dest: /etc/neutron/neutron.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Add neutron ml2 configuration
+  ansible.builtin.template:
+    src: ml2_conf.ini.j2
+    dest: /etc/neutron/plugins/ml2/ml2_conf.ini
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Ensure openvswitch service are running
+  ansible.builtin.systemd:
+    name: "openvswitch"
+    state: started
+    enabled: true
+
+- name: Find the provider interface (the one without the default gateway)
+  ansible.builtin.set_fact:
+    provider_interface_name: "{{ item }}"
+  loop: "{{ ansible_interfaces }}"
+  when:
+    - item != "lo"
+    - item != ansible_default_ipv4.interface
+    - "'en' in item or 'eth' in item"
+
+- name: Create the provider bridge and attach the secondary interface
+  when: provider_interface_name is defined
+  block:
+    - name: Create br_provider
+      openvswitch.openvswitch.openvswitch_bridge:
+        bridge: br_provider
+        state: present
+        fail_mode: secure
+
+    - name: Attach secondary interface to br_bridge
+      openvswitch.openvswitch.openvswitch_port:
+        bridge: br_provider
+        port: "{{ provider_interface_name }}"
+        state: present
+
+- name: Configure Neutron Agents
+  ansible.builtin.template:
+    src: "{{ item.src }}.j2"
+    dest: "/etc/neutron/{{ item.dest }}"
+    owner: root
+    group: neutron
+    mode: "0640"
+  loop:
+    - {
+        src: "openvswitch_agent.ini",
+        dest: "plugins/ml2/openvswitch_agent.ini",
+      }
+    - { src: "l3_agent.ini", dest: "l3_agent.ini" }
+    - { src: "dhcp_agent.ini", dest: "dhcp_agent.ini" }
+    - { src: "metadata_agent.ini", dest: "metadata_agent.ini" }
+  notify: Restart Neutron Agents
+
+- name: Link ml2 conf to neutron plugin file
+  ansible.builtin.file:
+    src: /etc/neutron/plugins/ml2/ml2_conf.ini
+    dest: /etc/neutron/plugin.ini
+    state: link
+
+- name: Populate neutron DB
+  ansible.builtin.command: |
+    su -s /bin/sh -c "neutron-db-manage \
+    --config-file /etc/neutron/neutron.conf \
+    --config-file /etc/neutron/plugins/ml2/ml2_conf.ini upgrade head" neutron
+
+- name: Ensure neutron services and agents are running
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop:
+    - neutron-server
+    - neutron-openvswitch-agent
+    - neutron-dhcp-agent
+    - neutron-metadata-agent
+    - neutron-l3-agent

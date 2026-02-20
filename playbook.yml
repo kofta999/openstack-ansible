@@ -1,12 +1,13 @@
 # - name: "Run common tasks"
-#   hosts: all
+#   hosts: control_nodes
+#   become: true
 #   roles:
 #     - common
 
-# - name: "Run controller setup tasks"
-#   hosts: control_nodes
-#   roles:
-#     - controller-setup
+- name: "Run controller setup tasks"
+  hosts: control_nodes
+  roles:
+    - controller-setup
 
 # - name: Install Keystone component
 #   hosts: control_nodes
@@ -32,8 +33,20 @@
 #   roles:
 #     - nova-controller
 
-- name: Install Nova component for compute node
+# - name: Install Nova component for compute node
+#   hosts: compute_nodes
+#   become: true
+#   roles:
+#     - nova-compute
+
+# - name: Install Neutron component for controller
+#   hosts: control_nodes
+#   become: true
+#   roles:
+#     - neutron-controller
+
+- name: Install Neutron component for compute
   hosts: compute_nodes
   become: true
   roles:
-    - nova-compute
+    - neutron-compute

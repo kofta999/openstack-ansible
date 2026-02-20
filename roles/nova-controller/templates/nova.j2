@@ -43,3 +43,15 @@ password = {{ placement_password }}
 
 [scheduler]
 discover_hosts_in_cells_interval = 300
+
+[neutron]
+auth_url = http://{{ ansible_hostname }}:5000
+auth_type = password
+project_domain_name = Default
+user_domain_name = Default
+region_name = RegionOne
+project_name = service
+username = neutron
+password = {{ neutron_password }}
+service_metadata_proxy = true
+metadata_proxy_shared_secret = {{ metadata_agent_shared_secret }}
