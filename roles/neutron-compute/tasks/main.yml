@@ -13,6 +13,16 @@
   vars:
     controller_hostname: "{{ groups['control_nodes'][0] }}"
 
+- name: Deploy OpenvSwitch Agent configuration
+  ansible.builtin.template:
+    src: openvsiwtch_agent.ini.j2
+    dest: /etc/neutron/plugins/ml2/openvswitch_agent.ini
+    owner: root
+    group: root
+    mode: "0644"
+  vars:
+    controller_hostname: "{{ groups['control_nodes'][0] }}"
+
 - name: Enable and start Open vSwitch service
   ansible.builtin.systemd:
     name: "openvswitch"
