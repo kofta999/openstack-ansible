@@ -1,28 +1,48 @@
-- name: Enable CRB repo
-  community.general.dnf_config_manager:
-    name: crb
-    state: enabled
-
-- name: Install OpenStack Dalmatian package
+- name: Install core plugins
   ansible.builtin.dnf:
-    name: centos-release-openstack-dalmatian
+    name: dnf-plugins-core
     state: present
 
-# - name: Update the system
-#   ansible.builtin.dnf:
-#     name: "*"
-#     state: latest
-#     update_cache: true
-#   register: dnf_update_result
+- name: Enable required repositories for Rocky Linux
+  block:
+    - name: Enable CRB repo
+      community.general.dnf_config_manager:
+        name: crb
+        state: enabled
+  when: ansible_distribution == "Rocky"
 
-# - name: Remove old packages
-#   ansible.builtin.dnf:
-#     autoremove: true
+- name: Enable required repositories for RedHat
+  block:
+    - name: Enable required repositories
+      community.general.dnf_config_manager:
+        name:
+          - rhel-9-baseos-rhui-rpms
+          - rhel-9-appstream-rhui-rpms
+          - codeready-builder-for-rhel-9-rhui-rpms
+        state: enabled
 
-# - name: Reboot if required
-#   ansible.builtin.reboot:
-#     reboot_timeout: 600
-#   when: dnf_update_result.status.changed
+    - name: Install RDO Repo
+      ansible.builtin.dnf:
+        name: https://trunk.rdoproject.org/rdo_release/rdo-release.el9s.rpm
+        state: present
+        disable_gpg_check: true
+  when: ansible_distribution == "RedHat"
+
+- name: Update the system
+  ansible.builtin.dnf:
+    name: "*"
+    state: latest
+    update_cache: true
+  register: dnf_update_result
+
+- name: Remove old packages
+  ansible.builtin.dnf:
+    autoremove: true
+
+- name: Reboot if required
+  ansible.builtin.reboot:
+    reboot_timeout: 600
+  when: dnf_update_result.changed
 
 - name: Install OpenStack SELinux
   ansible.builtin.dnf:

@@ -1,8 +1,12 @@
-- name: "Stop firewalld"
+- name: Collect service facts
+  ansible.builtin.service_facts:
+
+- name: "Stop firewalld if exists"
   ansible.builtin.systemd:
     name: firewalld
     state: stopped
     enabled: false
+  when: "'firewalld.service' in ansible_facts.services"
 
 - name: "Disable SELinux"
   ansible.builtin.import_tasks: "selinux.yml"

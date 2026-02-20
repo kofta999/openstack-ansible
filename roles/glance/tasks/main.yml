@@ -44,6 +44,14 @@
   ansible.builtin.dnf:
     name: openstack-glance
 
+- name: Copy glance configuration
+  ansible.builtin.template:
+    src: glance-api.j2
+    dest: /etc/glance/glance-api.conf
+    owner: root
+    group: root
+    mode: "0644"
+
 - name: Populate glance DB
   ansible.builtin.command: 'su -s /bin/sh -c "glance-manage db_sync" glance'
 
