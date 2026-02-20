@@ -3,18 +3,16 @@
     name: chrony
     state: present
 
-- name: Get Network CIDR
-  ansible.builtin.set_fact:
-    server_network_cidr: "{{ ansible_default_ipv4.address }}/{{ ansible_default_ipv4.netmask }} | ipaddr('network/prefix')"
-
 - name: Configure chrony on control nodes
-  ansible.builtin.lineinfile:
+  ansible.builtin.blockinfile:
     path: /etc/chrony.conf
-    line: "{{ item }}"
+    marker: "# {mark} ANSIBLE MANAGED CHRONY SETTINGS"
+    block: |
+      server {{ ansible_hostname }} iburst
+      allow {{ ansible_default_ipv4.network }}/24
+    backup: true
+    insertafter: "^#?pool.*"
     state: present
-  loop:
-    - "server {{ ansible_default_ipv4.address }} iburst"
-    - "allow {{ server_network_cidr }}"
   when: "'control_nodes' in group_names"
   notify: Restart Chrony
 

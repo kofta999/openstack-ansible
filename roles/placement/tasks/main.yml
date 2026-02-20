@@ -15,27 +15,27 @@
 
     - name: Generate service catalog
       openstack.cloud.catalog_service:
-        name: glance
+        name: placement
         description: Placement API
         type: placement
 
     - name: Add public placement endpoint
       openstack.cloud.endpoint:
-        region_name: RegionOne
+        region: RegionOne
         service: placement
         endpoint_interface: public
         url: "http://{{ ansible_hostname }}:8778"
 
     - name: Add internal placement endpoint
       openstack.cloud.endpoint:
-        region_name: RegionOne
+        region: RegionOne
         service: placement
         endpoint_interface: internal
         url: "http://{{ ansible_hostname }}:8778"
 
     - name: Add admin placement endpoint
       openstack.cloud.endpoint:
-        region_name: RegionOne
+        region: RegionOne
         service: placement
         endpoint_interface: admin
         url: "http://{{ ansible_hostname }}:8778"

@@ -21,21 +21,21 @@
 
     - name: Add public glance endpoint
       openstack.cloud.endpoint:
-        region_name: RegionOne
+        region: RegionOne
         service: glance
         endpoint_interface: public
         url: "http://{{ ansible_hostname }}:9292"
 
     - name: Add internal glance endpoint
       openstack.cloud.endpoint:
-        region_name: RegionOne
+        region: RegionOne
         service: glance
         endpoint_interface: internal
         url: "http://{{ ansible_hostname }}:9292"
 
     - name: Add admin glance endpoint
       openstack.cloud.endpoint:
-        region_name: RegionOne
+        region: RegionOne
         service: glance
         endpoint_interface: admin
         url: "http://{{ ansible_hostname }}:9292"
