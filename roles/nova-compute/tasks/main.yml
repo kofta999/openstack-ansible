@@ -4,15 +4,16 @@
       - openstack-nova-compute
       - libvirt
 
-- name: Add hostnames to /etc/hosts
+- name: Add nova config
   ansible.builtin.template:
-    src: nova.j2
+    src: nova.conf.j2
     dest: /etc/nova/nova.conf
     owner: root
     group: root
     mode: "0644"
   vars:
     controller_hostname: "{{ groups['control_nodes'][0] }}"
+  notify: Restart Nova
 
 - name: Use QEMU instead of KVM if hardware accel is not supported
   ansible.builtin.blockinfile:

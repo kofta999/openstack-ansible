@@ -1,0 +1,11 @@
+[ovs]
+bridge_mappings = provider:br_provider
+local_ip = {{ ansible_default_ipv4.address }}
+
+[agent]
+tunnel_types = vxlan
+l2_population = true
+
+[securitygroup]
+enable_security_group = true
+firewall_driver = openvswitch

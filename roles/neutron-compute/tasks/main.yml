@@ -1,0 +1,50 @@
+- name: Install package
+  ansible.builtin.dnf:
+    name: openstack-neutron-openvswitch
+    state: present
+
+- name: Add neutron config
+  ansible.builtin.template:
+    src: neutron.conf.j2
+    dest: /etc/neutron/neutron.conf
+    owner: root
+    group: root
+    mode: "0644"
+  vars:
+    controller_hostname: "{{ groups['control_nodes'][0] }}"
+
+- name: Ensure openvswitch service are running
+  ansible.builtin.systemd:
+    name: "openvswitch"
+    state: started
+    enabled: true
+
+- name: Find the provider interface (the one without the default gateway)
+  ansible.builtin.set_fact:
+    provider_interface_name: "{{ item }}"
+  loop: "{{ ansible_interfaces }}"
+  when:
+    - item != "lo"
+    - item != ansible_default_ipv4.interface
+    - "'en' in item or 'eth' in item"
+
+- name: Create the provider bridge and attach the secondary interface
+  block:
+    - name: Create br_provider
+      openvswitch.openvswitch.openvswitch_bridge:
+        bridge: br_provider
+        state: present
+        fail_mode: secure
+
+    - name: Attach secondary interface to br_bridge
+      openvswitch.openvswitch.openvswitch_port:
+        bridge: br_provider
+        port: "{{ provider_interface_name }}"
+        state: present
+  when: provider_interface_name is defined
+
+- name: Enable service
+  ansible.builtin.systemd:
+    name: neutron-openvswitch-agent
+    state: started
+    enabled: true
