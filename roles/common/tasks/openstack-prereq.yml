@@ -1,19 +1,19 @@
-- name: Install core plugins
+- name: Install DNF core plugins
   ansible.builtin.dnf:
     name: dnf-plugins-core
     state: present
 
-- name: Enable required repositories for Rocky Linux
+- name: Enable Rocky Linux repositories
   block:
-    - name: Enable CRB repo
+    - name: Enable CRB repository
       community.general.dnf_config_manager:
         name: crb
         state: enabled
   when: ansible_distribution == "Rocky"
 
-- name: Enable required repositories for RedHat
+- name: Enable RedHat repositories
   block:
-    - name: Enable required repositories
+    - name: Enable base RedHat repositories
       community.general.dnf_config_manager:
         name:
           - rhel-9-baseos-rhui-rpms
@@ -21,7 +21,7 @@
           - codeready-builder-for-rhel-9-rhui-rpms
         state: enabled
 
-    - name: Install RDO Repo
+    - name: Install RDO repository
       ansible.builtin.dnf:
         name: https://trunk.rdoproject.org/rdo_release/rdo-release.el9s.rpm
         state: present
@@ -44,12 +44,12 @@
 #     reboot_timeout: 600
 #   when: dnf_update_result.changed
 
-- name: Install OpenStack SELinux
+- name: Install OpenStack SELinux package
   ansible.builtin.dnf:
     name: openstack-selinux
     state: present
 
-- name: Install OpenStack client on controller nodes
+- name: Install OpenStack client
   ansible.builtin.dnf:
     name: python3-openstackclient
     state: present

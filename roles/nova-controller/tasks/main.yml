@@ -1,46 +1,46 @@
-- name: Nova configuration
+- name: Configure Nova service in OpenStack
   environment: "{{ os_creds }}"
   block:
-    - name: Create nova user
+    - name: Create Nova service user
       openstack.cloud.identity_user:
         name: nova
         domain: default
         password: "{{ nova_password }}"
 
-    - name: Create nova role
+    - name: Assign admin role to Nova user
       openstack.cloud.role_assignment:
         role: admin
         project: service
         user: nova
 
-    - name: Generate service catalog
+    - name: Create Nova service in catalog
       openstack.cloud.catalog_service:
         name: nova
         description: OpenStack Compute
         type: compute
 
-    - name: Add public nova endpoint
+    - name: Create Nova public endpoint
       openstack.cloud.endpoint:
         region: RegionOne
         service: nova
         endpoint_interface: public
         url: "http://{{ ansible_hostname }}:8774/v2.1"
 
-    - name: Add internal nova endpoint
+    - name: Create Nova internal endpoint
       openstack.cloud.endpoint:
         region: RegionOne
         service: nova
         endpoint_interface: internal
         url: "http://{{ ansible_hostname }}:8774/v2.1"
 
-    - name: Add admin nova endpoint
+    - name: Create Nova admin endpoint
       openstack.cloud.endpoint:
         region: RegionOne
         service: nova
         endpoint_interface: admin
         url: "http://{{ ansible_hostname }}:8774/v2.1"
 
-- name: Install nova
+- name: Install Nova Controller packages
   ansible.builtin.dnf:
     name:
       - openstack-nova-api
@@ -49,7 +49,7 @@
       - openstack-nova-scheduler
     state: present
 
-- name: Copy Nova configuration
+- name: Deploy Nova configuration
   ansible.builtin.template:
     src: nova.j2
     dest: /etc/nova/nova.conf
@@ -57,25 +57,25 @@
     owner: root
     group: root
 
-- name: Get list of existing Nova cells
+- name: Verify existing Nova cells
   ansible.builtin.command: 'su -s /bin/sh -c "nova-manage cell_v2 list_cells" nova'
   register: cell_list
   changed_when: false
 
-- name: Populate nova API DB
+- name: Populate Nova API database
   ansible.builtin.command: 'su -s /bin/sh -c "nova-manage api_db sync" nova'
 
-- name: Populate nova cell0 DB
+- name: Map Nova cell0
   ansible.builtin.command: 'su -s /bin/sh -c "nova-manage cell_v2 map_cell0" nova'
 
-- name: Populate nova cell1 DB
+- name: Create Nova cell1
   ansible.builtin.command: 'su -s /bin/sh -c "nova-manage cell_v2 create_cell --name=cell1 --verbose" nova'
   when: "'cell1' not in cell_list.stdout"
 
-- name: Populate nova and nova_cells db
+- name: Populate Nova cell databases
   ansible.builtin.command: 'su -s /bin/sh -c "nova-manage db sync" nova'
 
-- name: Ensure all nova services are running
+- name: Enable and start Nova services
   ansible.builtin.systemd:
     name: "{{ item }}"
     state: started

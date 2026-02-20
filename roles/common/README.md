@@ -1,38 +1,17 @@
-Role Name
-=========
+# Common Role
 
-A brief description of the role goes here.
+This role performs basic system configuration and setup required for all nodes in the OpenStack deployment.
 
-Requirements
-------------
+## Tasks
 
-Any pre-requisites that may not be covered by Ansible itself or the role should be mentioned here. For instance, if the role uses the EC2 module, it may be a good idea to mention in this section that the boto package is required.
+- **Service Facts**: Collects information about running services.
+- **Firewall**: Stops and disables `firewalld` to prevent interference with OpenStack networking.
+- **SELinux**: Disables SELinux enforcement (sets to permissive/disabled).
+- **Hostname**: Sets the system hostname based on the inventory.
+- **Hosts File**: Updates `/etc/hosts` to ensure proper name resolution between nodes.
+- **Prerequisites**: Installs necessary packages like `dnf-plugins-core`, enables repositories (CRB, RDO), and installs OpenStack SELinux policies and clients.
+- **NTP**: Configures Chrony for time synchronization. Control nodes act as servers for compute nodes, while compute nodes sync from the controller.
 
-Role Variables
---------------
+## Usage
 
-A description of the settable variables for this role should go here, including any variables that are in defaults/main.yml, vars/main.yml, and any variables that can/should be set via parameters to the role. Any variables that are read from other roles and/or the global scope (ie. hostvars, group vars, etc.) should be mentioned here as well.
-
-Dependencies
-------------
-
-A list of other roles hosted on Galaxy should go here, plus any details in regards to parameters that may need to be set for other roles, or variables that are used from other roles.
-
-Example Playbook
-----------------
-
-Including an example of how to use your role (for instance, with variables passed in as parameters) is always nice for users too:
-
-    - hosts: servers
-      roles:
-         - { role: username.rolename, x: 42 }
-
-License
--------
-
-BSD
-
-Author Information
-------------------
-
-An optional section for the role authors to include contact information, or a website (HTML is not allowed).
+Include this role in your playbook for all hosts to ensure a consistent baseline configuration.

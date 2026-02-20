@@ -1,21 +1,21 @@
 - name: Collect service facts
   ansible.builtin.service_facts:
 
-- name: "Stop firewalld if exists"
+- name: Stop firewalld service
   ansible.builtin.systemd:
     name: firewalld
     state: stopped
     enabled: false
   when: "'firewalld.service' in ansible_facts.services"
 
-- name: "Disable SELinux"
+- name: Disable SELinux enforcement
   ansible.builtin.import_tasks: "selinux.yml"
 
-- name: Set hostnames
+- name: Set system hostname
   ansible.builtin.hostname:
     name: "{{ inventory_hostname }}"
 
-- name: Add hostnames to /etc/hosts
+- name: Update /etc/hosts with inventory hostnames
   become: true
   ansible.builtin.template:
     src: hosts.j2
@@ -24,14 +24,14 @@
     group: root
     mode: "0644"
 
-- name: Install OpenStack prerequisties
+- name: Install OpenStack prerequisites
   become: true
   ansible.builtin.import_tasks: "openstack-prereq.yml"
 
-- name: Configure NTP for control nodes
+- name: Configure NTP server on control nodes
   become: true
   ansible.builtin.import_tasks: "ntp-server.yml"
 
-- name: Configure NTP for compute nodes
+- name: Configure NTP client on compute nodes
   become: true
   ansible.builtin.import_tasks: "ntp-client.yml"

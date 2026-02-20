@@ -1,11 +1,11 @@
-- name: Install keystone packages
+- name: Install Keystone packages
   ansible.builtin.dnf:
     name:
       - openstack-keystone
       - httpd
       - python3-mod_wsgi
 
-- name: Configure keystone
+- name: Deploy Keystone configuration
   ansible.builtin.template:
     src: keystone.j2
     dest: /etc/keystone/keystone.conf
@@ -13,24 +13,24 @@
     group: root
     mode: "0644"
 
-- name: Populate keystone db
+- name: Populate Keystone database
   ansible.builtin.command: 'su -s /bin/sh -c "keystone-manage db_sync" keystone'
   register: db_sync_result
   changed_when: "db_sync_result.rc == 0"
 
-- name: Check if Fernet keys already exist
+- name: Check for existing Fernet keys
   ansible.builtin.stat:
     path: /etc/keystone/fernet-keys/0
   register: fernet_keys
 
-- name: Initialize Fernet and Credentials
+- name: Initialize Fernet keys and credentials
   ansible.builtin.command: "{{ item }}"
   loop:
     - "keystone-manage fernet_setup --keystone-user keystone --keystone-group keystone"
     - "keystone-manage credential_setup --keystone-user keystone --keystone-group keystone"
   when: not fernet_keys.stat.exists
 
-- name: Bootstrap keystone
+- name: Bootstrap Keystone identity service
   ansible.builtin.command: |
     keystone-manage bootstrap --bootstrap-password {{ keystone_admin_password }} \
     --bootstrap-admin-url http://controller:5000/v3 \
@@ -38,31 +38,31 @@
     --bootstrap-public-url http://controller:5000/v3 \
     --bootstrap-region-id RegionOne
 
-- name: Configure httpd ServerName
+- name: Configure Apache ServerName
   ansible.builtin.lineinfile:
     path: /etc/httpd/conf/httpd.conf
     regexp: "^#?ServerName"
     line: "ServerName {{ ansible_hostname }}"
     state: present
 
-- name: Add softlink for keystone config to Apache
+- name: Create symlink for Keystone WSGI configuration
   ansible.builtin.file:
     src: /usr/share/keystone/wsgi-keystone.conf
     dest: /etc/httpd/conf.d/wsgi-keystone.conf
     state: link
-    
-- name: Copy adminrc
+
+- name: Create admin environment script (openrc)
   ansible.builtin.template:
     src: admin-openrc.j2
     dest: /root/admin_openrc
 
-- name: Ensure httpd is running
+- name: Enable and start Apache service
   ansible.builtin.systemd:
     name: httpd
     state: started
     enabled: true
 
-- name: Add openstack service project
+- name: Create OpenStack service project
   openstack.cloud.project:
     name: service
     domain: default

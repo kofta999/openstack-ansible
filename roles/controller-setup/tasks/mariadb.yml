@@ -1,4 +1,4 @@
-- name: Install required MySQL packages
+- name: Install MariaDB packages
   ansible.builtin.dnf:
     name:
       - mariadb
@@ -6,7 +6,7 @@
       - python3-PyMySQL
     state: present
 
-- name: Add mysqld config
+- name: Deploy MariaDB configuration
   become: true
   ansible.builtin.template:
     src: openstack.j2
@@ -15,13 +15,13 @@
     group: root
     mode: "0644"
 
-- name: Ensure mysql service is running
+- name: Enable and start MariaDB service
   ansible.builtin.systemd:
     name: mariadb
     state: started
     enabled: true
 
-- name: Create root config file for automatic login
+- name: Create root .my.cnf configuration
   ansible.builtin.copy:
     dest: /root/.my.cnf
     owner: root
@@ -32,7 +32,7 @@
       user=root
       password={{ mysql_root_password }}
 
-- name: Ensure MariaDB root users are configured
+- name: Configure MariaDB root users
   community.mysql.mysql_user:
     name: root
     password: "{{ mysql_root_password }}"
@@ -48,14 +48,14 @@
     - "{{ ansible_facts['hostname'] }}"
     - ::1
 
-- name: Remove anonymous users
+- name: Remove anonymous MariaDB users
   community.mysql.mysql_user:
     name: ""
     host_all: true
     login_unix_socket: /var/lib/mysql/mysql.sock
     state: absent
 
-- name: Disallow root login remotely
+- name: Disallow remote root login
   community.mysql.mysql_user:
     name: root
     host: "{{ item }}"
@@ -73,16 +73,16 @@
     state: absent
     login_unix_socket: /var/lib/mysql/mysql.sock
 
-- name: Create OpenStack Databases and Users
+- name: Create OpenStack databases and users
   become: true
   block:
-    - name: Ensure OpenStack databases are created
+    - name: Create OpenStack databases
       community.mysql.mysql_db:
         name: "{{ item.name }}"
         login_unix_socket: /var/lib/mysql/mysql.sock
       loop: "{{ openstack_databases }}"
 
-    - name: Ensure OpenStack users are created
+    - name: Create OpenStack users
       community.mysql.mysql_user:
         name: "{{ item.user }}"
         password: "{{ item.pass }}"

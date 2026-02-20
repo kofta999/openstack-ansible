@@ -1,46 +1,46 @@
-- name: Neutron configuration
+- name: Configure Neutron service in OpenStack
   environment: "{{ os_creds }}"
   block:
-    - name: Create neutron user
+    - name: Create Neutron service user
       openstack.cloud.identity_user:
         name: neutron
         domain: default
         password: "{{ neutron_password }}"
 
-    - name: Create neutron role
+    - name: Assign admin role to Neutron user
       openstack.cloud.role_assignment:
         role: admin
         project: service
         user: neutron
 
-    - name: Generate service catalog
+    - name: Create Neutron service in catalog
       openstack.cloud.catalog_service:
         name: neutron
         description: Neutron service
         type: network
 
-    - name: Add public neutron endpoint
+    - name: Create Neutron public endpoint
       openstack.cloud.endpoint:
         region: RegionOne
         service: neutron
         endpoint_interface: public
         url: "http://{{ ansible_hostname }}:9696"
 
-    - name: Add internal neutron endpoint
+    - name: Create Neutron internal endpoint
       openstack.cloud.endpoint:
         region: RegionOne
         service: neutron
         endpoint_interface: internal
         url: "http://{{ ansible_hostname }}:9696"
 
-    - name: Add admin neutron endpoint
+    - name: Create Neutron admin endpoint
       openstack.cloud.endpoint:
         region: RegionOne
         service: neutron
         endpoint_interface: admin
         url: "http://{{ ansible_hostname }}:9696"
 
-- name: Install neutron
+- name: Install Neutron packages
   ansible.builtin.dnf:
     name:
       - openstack-neutron
@@ -48,7 +48,7 @@
       - openstack-neutron-openvswitch
       - ebtables
 
-- name: Add neutron configuration
+- name: Deploy Neutron main configuration
   ansible.builtin.template:
     src: neutron.conf.j2
     dest: /etc/neutron/neutron.conf
@@ -56,7 +56,7 @@
     group: root
     mode: "0644"
 
-- name: Add neutron ml2 configuration
+- name: Deploy Neutron ML2 configuration
   ansible.builtin.template:
     src: ml2_conf.ini.j2
     dest: /etc/neutron/plugins/ml2/ml2_conf.ini
@@ -64,13 +64,13 @@
     group: root
     mode: "0644"
 
-- name: Ensure openvswitch service are running
+- name: Enable and start Open vSwitch service
   ansible.builtin.systemd:
     name: "openvswitch"
     state: started
     enabled: true
 
-- name: Find the provider interface (the one without the default gateway)
+- name: Identify provider network interface
   ansible.builtin.set_fact:
     provider_interface_name: "{{ item }}"
   loop: "{{ ansible_interfaces }}"
@@ -79,22 +79,22 @@
     - item != ansible_default_ipv4.interface
     - "'en' in item or 'eth' in item"
 
-- name: Create the provider bridge and attach the secondary interface
+- name: Configure provider bridge and interface
   when: provider_interface_name is defined
   block:
-    - name: Create br_provider
+    - name: Create OVS provider bridge
       openvswitch.openvswitch.openvswitch_bridge:
         bridge: br_provider
         state: present
         fail_mode: secure
 
-    - name: Attach secondary interface to br_bridge
+    - name: Attach provider interface to bridge
       openvswitch.openvswitch.openvswitch_port:
         bridge: br_provider
         port: "{{ provider_interface_name }}"
         state: present
 
-- name: Configure Neutron Agents
+- name: Deploy Neutron agent configurations
   ansible.builtin.template:
     src: "{{ item.src }}.j2"
     dest: "/etc/neutron/{{ item.dest }}"
@@ -111,19 +111,19 @@
     - { src: "metadata_agent.ini", dest: "metadata_agent.ini" }
   notify: Restart Neutron Agents
 
-- name: Link ml2 conf to neutron plugin file
+- name: Create symlink for ML2 plugin configuration
   ansible.builtin.file:
     src: /etc/neutron/plugins/ml2/ml2_conf.ini
     dest: /etc/neutron/plugin.ini
     state: link
 
-- name: Populate neutron DB
+- name: Populate Neutron database
   ansible.builtin.command: |
     su -s /bin/sh -c "neutron-db-manage \
     --config-file /etc/neutron/neutron.conf \
     --config-file /etc/neutron/plugins/ml2/ml2_conf.ini upgrade head" neutron
 
-- name: Ensure neutron services and agents are running
+- name: Enable and start Neutron services
   ansible.builtin.systemd:
     name: "{{ item }}"
     state: started

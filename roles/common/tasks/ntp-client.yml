@@ -1,9 +1,9 @@
-- name: Install Chrony
+- name: Install Chrony package
   ansible.builtin.dnf:
     name: chrony
     state: present
 
-- name: Add server configuration to compute nodes
+- name: Configure Chrony server settings
   ansible.builtin.lineinfile:
     path: /etc/chrony.conf
     # TODO
@@ -11,7 +11,7 @@
     state: present
   when: "'compute_nodes' in group_names"
 
-- name: Remove rocky pool
+- name: Remove default NTP pool
   ansible.builtin.lineinfile:
     path: /etc/chrony.conf
     line: "pool 2.rocky.pool.ntp.org iburst"
@@ -19,7 +19,7 @@
   when: "'compute_nodes' in group_names"
   notify: Restart Chrony
 
-- name: Ensure Chrony is running and enabled
+- name: Enable and start Chrony service
   ansible.builtin.systemd:
     name: chronyd
     state: started

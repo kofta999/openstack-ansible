@@ -1,38 +1,16 @@
-Role Name
-=========
+# Neutron Controller Role
 
-A brief description of the role goes here.
+This role installs and configures the OpenStack Networking Service (Neutron) on the controller node. It handles network management, API services, and network agents (L3, DHCP, Metadata).
 
-Requirements
-------------
+## Tasks
 
-Any pre-requisites that may not be covered by Ansible itself or the role should be mentioned here. For instance, if the role uses the EC2 module, it may be a good idea to mention in this section that the boto package is required.
+- **Service Setup**: Creates the `neutron` user, assigns the `admin` role, and creates the Neutron service and endpoints in the Keystone catalog.
+- **Installation**: Installs `openstack-neutron` and related packages (ML2, OVS, ebtables).
+- **Configuration**: Deploys `neutron.conf` and `ml2_conf.ini`.
+- **Agent Configuration**: Configures L3, DHCP, Metadata, and OVS agents.
+- **Database**: Populates the Neutron database.
+- **Service Management**: Enables and starts all Neutron services (`neutron-server`, `neutron-dhcp-agent`, `neutron-l3-agent`, etc.).
 
-Role Variables
---------------
+## Usage
 
-A description of the settable variables for this role should go here, including any variables that are in defaults/main.yml, vars/main.yml, and any variables that can/should be set via parameters to the role. Any variables that are read from other roles and/or the global scope (ie. hostvars, group vars, etc.) should be mentioned here as well.
-
-Dependencies
-------------
-
-A list of other roles hosted on Galaxy should go here, plus any details in regards to parameters that may need to be set for other roles, or variables that are used from other roles.
-
-Example Playbook
-----------------
-
-Including an example of how to use your role (for instance, with variables passed in as parameters) is always nice for users too:
-
-    - hosts: servers
-      roles:
-         - { role: username.rolename, x: 42 }
-
-License
--------
-
-BSD
-
-Author Information
-------------------
-
-An optional section for the role authors to include contact information, or a website (HTML is not allowed).
+Apply this role to the controller node after the Identity service (Keystone) is available.

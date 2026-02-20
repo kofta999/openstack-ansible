@@ -1,50 +1,50 @@
-- name: Glance configuration
+- name: Configure Glance service in OpenStack
   environment: "{{ os_creds }}"
   block:
-    - name: Create glance user
+    - name: Create Glance service user
       openstack.cloud.identity_user:
         name: glance
         domain: default
         password: "{{ glance_password }}"
 
-    - name: Create glance role
+    - name: Assign admin role to Glance user
       openstack.cloud.role_assignment:
         role: admin
         project: service
         user: glance
 
-    - name: Generate service catalog
+    - name: Create Glance service in catalog
       openstack.cloud.catalog_service:
         name: glance
         description: OpenStack Image
         type: image
 
-    - name: Add public glance endpoint
+    - name: Create Glance public endpoint
       openstack.cloud.endpoint:
         region: RegionOne
         service: glance
         endpoint_interface: public
         url: "http://{{ ansible_hostname }}:9292"
 
-    - name: Add internal glance endpoint
+    - name: Create Glance internal endpoint
       openstack.cloud.endpoint:
         region: RegionOne
         service: glance
         endpoint_interface: internal
         url: "http://{{ ansible_hostname }}:9292"
 
-    - name: Add admin glance endpoint
+    - name: Create Glance admin endpoint
       openstack.cloud.endpoint:
         region: RegionOne
         service: glance
         endpoint_interface: admin
         url: "http://{{ ansible_hostname }}:9292"
 
-- name: Install glance
+- name: Install Glance packages
   ansible.builtin.dnf:
     name: openstack-glance
 
-- name: Copy glance configuration
+- name: Deploy Glance API configuration
   ansible.builtin.template:
     src: glance-api.j2
     dest: /etc/glance/glance-api.conf
@@ -52,10 +52,10 @@
     group: root
     mode: "0644"
 
-- name: Populate glance DB
+- name: Populate Glance database
   ansible.builtin.command: 'su -s /bin/sh -c "glance-manage db_sync" glance'
 
-- name: Ensure glance service is running
+- name: Enable and start Glance API service
   ansible.builtin.systemd:
     name: openstack-glance-api
     state: started

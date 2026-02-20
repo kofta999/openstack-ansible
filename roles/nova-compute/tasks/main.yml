@@ -1,10 +1,10 @@
-- name: Install required nova packages
+- name: Install Nova Compute packages
   ansible.builtin.dnf:
     name:
       - openstack-nova-compute
       - libvirt
 
-- name: Add nova config
+- name: Deploy Nova configuration
   ansible.builtin.template:
     src: nova.conf.j2
     dest: /etc/nova/nova.conf
@@ -15,7 +15,7 @@
     controller_hostname: "{{ groups['control_nodes'][0] }}"
   notify: Restart Nova
 
-- name: Use QEMU instead of KVM if hardware accel is not supported
+- name: Configure libvirt to use QEMU (software emulation)
   ansible.builtin.blockinfile:
     path: /etc/nova/nova.conf
     marker: "# {mark} ANSIBLE MANAGED VIRT TYPE"
@@ -27,7 +27,7 @@
      'svm' not in ansible_flags) or
     ansible_facts['processor_vcpus'] < 1
 
-- name: Start nova compute and libvirt services
+- name: Enable and start Nova Compute and Libvirt services
   ansible.builtin.systemd:
     name: "{{ item }}"
     state: started

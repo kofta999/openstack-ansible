@@ -1,17 +1,17 @@
-- name: Install memcached
+- name: Install Memcached packages
   ansible.builtin.dnf:
     name:
       - memcached
       - python3-memcached
     state: present
 
-- name: Enable and run memcached service
+- name: Enable and start Memcached service
   ansible.builtin.systemd:
     name: memcached
     state: started
     enabled: true
 
-- name: Add memcached config
+- name: Configure Memcached listeners
   ansible.builtin.lineinfile:
     path: /etc/sysconfig/memcached
     line: 'OPTIONS="-l 127.0.0.1,::1,{{ ansible_hostname }}"'

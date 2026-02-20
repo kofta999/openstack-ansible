@@ -1,58 +1,58 @@
-- name: Placement configuration
+- name: Configure Placement service in OpenStack
   environment: "{{ os_creds }}"
   block:
-    - name: Create placement user
+    - name: Create Placement service user
       openstack.cloud.identity_user:
         name: placement
         domain: default
         password: "{{ placement_password }}"
 
-    - name: Create placement role
+    - name: Assign admin role to Placement user
       openstack.cloud.role_assignment:
         role: admin
         project: service
         user: placement
 
-    - name: Generate service catalog
+    - name: Create Placement service in catalog
       openstack.cloud.catalog_service:
         name: placement
         description: Placement API
         type: placement
 
-    - name: Add public placement endpoint
+    - name: Create Placement public endpoint
       openstack.cloud.endpoint:
         region: RegionOne
         service: placement
         endpoint_interface: public
         url: "http://{{ ansible_hostname }}:8778"
 
-    - name: Add internal placement endpoint
+    - name: Create Placement internal endpoint
       openstack.cloud.endpoint:
         region: RegionOne
         service: placement
         endpoint_interface: internal
         url: "http://{{ ansible_hostname }}:8778"
 
-    - name: Add admin placement endpoint
+    - name: Create Placement admin endpoint
       openstack.cloud.endpoint:
         region: RegionOne
         service: placement
         endpoint_interface: admin
         url: "http://{{ ansible_hostname }}:8778"
 
-- name: Install placement
+- name: Install Placement package
   ansible.builtin.dnf:
     name: openstack-placement-api
 
-- name: Copy placement configuration
+- name: Deploy Placement configuration
   ansible.builtin.template:
     src: placement.j2
     dest: /etc/placement/placement.conf
 
-- name: Populate plcement DB
+- name: Populate Placement database
   ansible.builtin.command: 'su -s /bin/sh -c "placement-manage db sync" placement'
 
-- name: Configure Apache to manage placement
+- name: Configure Apache for Placement API
   ansible.builtin.blockinfile:
     path: /etc/httpd/conf.d/00-placement-api.conf
     insertafter: "ErrorLog /var/log/placement/placement-api.log"

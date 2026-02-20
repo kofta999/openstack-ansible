@@ -1,15 +1,15 @@
-- name: Install rabbitmq
+- name: Install RabbitMQ package
   ansible.builtin.dnf:
     name: rabbitmq-server
     state: present
 
-- name: Enable and run rabbitmq service
+- name: Enable and start RabbitMQ service
   ansible.builtin.systemd:
     name: rabbitmq-server
     state: started
     enabled: true
 
-- name: Add rabbitmq user
+- name: Create RabbitMQ OpenStack user
   community.rabbitmq.rabbitmq_user:
     user: openstack
     password: "{{ rabbitmq_password }}"

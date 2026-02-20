@@ -1,16 +1,16 @@
 # TODO: FIX
-- name: Configure MariaDB
+- name: Configure MariaDB service
   become: true
   ansible.builtin.import_tasks: "mariadb.yml"
 
-- name: Rabbitmq
+- name: Configure RabbitMQ service
   become: true
   ansible.builtin.import_tasks: "rabbitmq.yml"
 
-- name: Memcached
+- name: Configure Memcached service
   become: true
   ansible.builtin.import_tasks: "memcached.yml"
 
-- name: Etcd
+- name: Configure Etcd service
   become: true
   ansible.builtin.import_tasks: "etcd.yml"
